@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="pt-pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Despesa do Mês - Mussa Nhabali</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #6c5ce7;
+            --secondary: #a29bfe;
+            --bg-gradient: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            --glass: rgba(255, 255, 255, 0.9);
+            --success: #26ae60;
+            --danger: #d63031;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-gradient);
+            margin: 0;
+            padding: 15px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            color: #2d3436;
+        }
+
+        .app-card {
+            background: var(--glass);
+            width: 100%;
+            max-width: 400px;
+            border-radius: 25px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            box-sizing: border-box;
+        }
+
+        header h1 {
+            text-align: center;
+            color: var(--primary);
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--secondary);
+            padding-bottom: 10px;
+        }
+
+        .input-group {
+            margin-bottom: 12px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #636e72;
+            margin-bottom: 4px;
+            margin-left: 5px;
+        }
+
+        input, select {
+            padding: 12px;
+            border: 1px solid #dfe6e9;
+            border-radius: 12px;
+            font-size: 1rem;
+            background: #fff;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        input:focus { border-color: var(--primary); box-shadow: 0 0 5px rgba(108, 92, 231, 0.2); }
+
+        .btn-stack {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        button {
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 0.9rem;
+        }
+
+        .btn-calc { background: var(--primary); color: white; grid-column: span 2; font-size: 1.1rem; }
+        .btn-clear { background: #fab1a0; color: white; }
+        .btn-hist { background: var(--secondary); color: white; }
+        .btn-pdf { background: #55efc4; color: #00b894; grid-column: span 2; display: none; }
+        .btn-jpg { background: #81ecec; color: #00cec9; grid-column: span 2; display: none; }
+
+        button:active { transform: scale(0.96); }
+
+        #resultado-box {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 15px;
+            text-align: center;
+            font-size: 1.3rem;
+            font-weight: bold;
+            display: none;
+            background: rgba(255,255,255,0.5);
+        }
+
+        .positivo { color: var(--success); }
+        .negativo { color: var(--danger); }
+
+        #secao-historico {
+            margin-top: 25px;
+            display: none;
+            border-top: 1px solid #eee;
+            padding-top: 15px;
+        }
+
+        .hist-item {
+            background: white;
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            font-size: 0.8rem;
+            border-left: 4px solid var(--primary);
+        }
+
+        footer {
+            margin-top: 30px;
+            text-align: center;
+            font-size: 0.75rem;
+            color: #b2bec3;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-card" id="app-capture">
+    <header>
+        <h1>Despesa do mês</h1>
+    </header>
+
+    <div class="input-group">
+        <label>Mês</label>
+        <select id="mes">
+            <option>Janeiro</option><option>Fevereiro</option><option>Março</option>
+            <option>Abril</option><option>Maio</option><option>Junho</option>
+            <option>Julho</option><option>Agosto</option><option>Setembro</option>
+            <option>Outubro</option><option>Novembro</option><option>Dezembro</option>
+        </select>
+    </div>
+
+    <div class="input-group">
+        <label>Ano</label>
+        <select id="ano"></select>
+    </div>
+
+    <div class="input-group">
+        <label>Salário Líquido (€)</label>
+        <input type="number" id="salario" placeholder="0.00">
+    </div>
+
+    <hr style="border: 0.5px solid #eee; margin: 15px 0;">
+
+    <div class="input-group"><label>Renda (€)</label><input type="number" class="despesa" id="renda" value="0"></div>
+    <div class="input-group"><label>Wizin (€)</label><input type="number" class="despesa" id="wizin" value="0"></div>
+    <div class="input-group"><label>Escola (€)</label><input type="number" class="despesa" id="escola" value="0"></div>
+    <div class="input-group"><label>Abota (€)</label><input type="number" class="despesa" id="abota" value="0"></div>
+    <div class="input-group"><label>Luz/Água/Gás (€)</label><input type="number" class="despesa" id="utilitarios" value="0"></div>
+    <div class="input-group"><label>Despesa Familiar (€)</label><input type="number" class="despesa" id="familiar" value="0"></div>
+    <div class="input-group"><label>Stock (€)</label><input type="number" class="despesa" id="stock" value="0"></div>
+    <div class="input-group"><label>Tribo (€)</label><input type="number" class="despesa" id="tribo" value="0"></div>
+
+    <div class="btn-stack">
+        <button class="btn-calc" onclick="calcular()">Calcular</button>
+        <button class="btn-clear" onclick="limpar()">Limpar</button>
+        <button class="btn-hist" onclick="verHistorico()">Histórico</button>
+        <button id="btnPDF" class="btn-pdf" onclick="baixarPDF()">Baixar PDF</button>
+        <button id="btnJPG" class="btn-jpg" onclick="baixarJPG()">Baixar JPG</button>
+    </div>
+
+    <div id="resultado-box"></div>
+
+    <div id="secao-historico">
+        <h3 style="font-size: 1rem; color: var(--primary);">Registos Guardados</h3>
+        <div id="lista-historico"></div>
+    </div>
+
+    <footer>
+        foi feito por Mussa Nhabali
+    </footer>
+</div>
+
+<script>
+    // Gerar anos 2026-2050
+    const selectAno = document.getElementById('ano');
+    for (let i = 2026; i <= 2050; i++) {
+        let opt = document.createElement('option');
+        opt.value = i; opt.text = i;
+        selectAno.appendChild(opt);
+    }
+
+    let historico = [];
+
+    function calcular() {
+        const sal = parseFloat(document.getElementById('salario').value) || 0;
+        const despesas = document.querySelectorAll('.despesa');
+        let totalDespesas = 0;
+        
+        let valores = {
+            periodo: `${document.getElementById('mes').value} ${document.getElementById('ano').value}`,
+            salario: sal,
+            renda: parseFloat(document.getElementById('renda').value) || 0,
+            wizin: parseFloat(document.getElementById('wizin').value) || 0,
+            escola: parseFloat(document.getElementById('escola').value) || 0,
+            abota: parseFloat(document.getElementById('abota').value) || 0,
+            luzAguaGaz: parseFloat(document.getElementById('utilitarios').value) || 0,
+            familiar: parseFloat(document.getElementById('familiar').value) || 0,
+            stock: parseFloat(document.getElementById('stock').value) || 0,
+            tribo: parseFloat(document.getElementById('tribo').value) || 0
+        };
+
+        totalDespesas = valores.renda + valores.wizin + valores.escola + valores.abota + valores.luzAguaGaz + valores.familiar + valores.stock + valores.tribo;
+        const sobra = sal - totalDespesas;
+        valores.sobra = sobra;
+
+        const resBox = document.getElementById('resultado-box');
+        resBox.style.display = 'block';
+        resBox.innerHTML = `Sobra: ${sobra.toFixed(2)} €`;
+        resBox.className = sobra < 0 ? 'negativo' : 'positivo';
+
+        historico.push(valores);
+        atualizarHistoricoVisual();
+        document.getElementById('btnPDF').style.display = 'block';
+        document.getElementById('btnJPG').style.display = 'block';
+    }
+
+    function atualizarHistoricoVisual() {
+        const lista = document.getElementById('lista-historico');
+        lista.innerHTML = "";
+        historico.slice().reverse().forEach(item => {
+            lista.innerHTML += `
+                <div class="hist-item">
+                    <strong>${item.periodo}</strong><br>
+                    Salário: ${item.salario}€ | Sobra: <span style="color:${item.sobra < 0 ? 'red' : 'green'}">${item.sobra.toFixed(2)}€</span>
+                </div>
+            `;
+        });
+    }
+
+    function limpar() {
+        document.getElementById('salario').value = "";
+        document.querySelectorAll('.despesa').forEach(i => i.value = 0);
+        document.getElementById('resultado-box').style.display = 'none';
+    }
+
+    function verHistorico() {
+        const s = document.getElementById('secao-historico');
+        s.style.display = s.style.display === 'block' ? 'none' : 'block';
+    }
+
+    function baixarPDF() {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF('l', 'mm', 'a4');
+        doc.text("Histórico de Despesas - Mussa Nhabali", 14, 15);
+        
+        const head = [["Período", "Salário", "Renda", "Wizin", "Escola", "Abota", "Luz/Gás", "Familiar", "Stock", "Tribo", "Sobra"]];
+        const body = historico.map(i => [i.periodo, i.salario, i.renda, i.wizin, i.escola, i.abota, i.luzAguaGaz, i.familiar, i.stock, i.tribo, i.sobra.toFixed(2)]);
+
+        doc.autoTable({ head, body, startY: 20 });
+        doc.save("Despesa_Mussa.pdf");
+    }
+
+    function baixarJPG() {
+        html2canvas(document.querySelector("#app-capture")).then(canvas => {
+            let link = document.createElement('a');
+            link.download = 'Despesa_Mussa.jpg';
+            link.href = canvas.toDataURL("image/jpeg", 0.9);
+            link.click();
+        });
+    }
+</script>
+</body>
+</html>
